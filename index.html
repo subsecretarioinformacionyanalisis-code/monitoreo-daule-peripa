@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1F3864">
 <title>Daule Peripa, monitoreo</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADABAMAAACg8nE0AAAAGFBMVEX////Q3Ohij7pfcZAhcbU+U3kfOGTLGB0BdZuiAAACp0lEQVR42u3awW7TQBCA4X+SPoCdShwqDg7hxCkN5MIJqeWOxDvwUBx4A96gFdwbkr5AXZ+RiPfWHhovB9vBKyqxTcdSaSeXdqPanz3jmd0mK5/o9zXAAAMMMMAAAwwwwAADDDDAgCcD7P37T26+AKSMXiedMZK+nOoA9aukzOfdM/r1GVPdEPkzF44X2jnwX8Nx9V07yZvzcHyploNnH8rFJbCatmO/WMGN4h2k7w/pnlHmCXjVEL1JwHdilAFOE5B3QBEChWqS06hLvgcwIIh60dyFHjAEqhBI9FpFW2t/ytiBoAsk2wz8/Bx79P3a9VgZcLc9uJrdlDDqMkc3B1VwQdoTTgNI2+z6KLRV1IO/O+DjSnd34MyBTNFfVTST/uJyh8KPPqKpXA57XngNp/0C8rHfpaPME+gtyZKMjnbph2LfgBhggAEGGPDIPm2RRPG03lkOnuRT5EsLkQEGGGCAAQYYYIABj3vxm1uIDDDAAAMMMOA/2UQGwEXpJNnP+gKqpQNflmTASfOmHOmFKG8+Z73oKwcFna/1ewA2f0k9PEWj43G4+0czyR6YMSndndJ7tzsQdti08XAqWeoouV2uZy82PsvZhdtG6Ucp6SwOGL6IASrHVe5A3gI5XMNVMVbMwYvmyifd9nGuCAzqLSejoNn9UgQ23wBYL4PqONfrpqvm57rIAJlk1dJFbkuM60WubRUFMDrK6phVaoAHmTHJ6rY3AxjG7TaNBIq6FIIUJ5qV3JSwRF70w1xVVNudmpvbtyXeC2gSWqfCn7YPlmjegV+SN/OlP82pVrHHRhXauID1SdtX8Xm+3VWsNh+0M3P3XT1g0J4q2Ci431O7HjS/j6Z6Ew5y4LmW9HkGyAFckx68ilwtHNv/BwYYYIABBhhggAEAvwFPTaPq0VtMpwAAAABJRU5ErkJggg==">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
   body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#f4f6f9;color:#222}
@@ -122,9 +122,17 @@ function dibujar(){
     {type:'bar',label:'Descarga por turbinas',data:d.map(r=>r.turbinado),backgroundColor:COL.turb,stack:'s',order:1},
     {type:'bar',label:'Descarga por vertedero (compuertas)',data:d.map(r=>r.vertedero),backgroundColor:COL.vert,stack:'s',order:1}]},
     options:{animation:false,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:i=>i.dataset.label+': '+fmt(i.parsed.y,0)+' m³/s'}}},
-      scales:{x:{stacked:true,grid:{color:COL.grid},border:{display:true,color:'#333'}},y:{stacked:true,beginAtZero:true,grid:{color:COL.grid},border:{display:true,color:'#333'},title:{display:true,text:'Caudal (m³/s)'},ticks:{callback:v=>fmt(v,0)}}}},
-    plugins:[{id:'tot',afterDatasetsDraw(c){const x=c.ctx;x.save();const fs=Chart.defaults.font.size;x.font='bold '+fs+'px Arial';x.fillStyle='#fff';x.textAlign='center';
-      const m=c.getDatasetMeta(2);m.data.forEach((b,i)=>{const t=d[i].total;if(t)x.fillText(fmt(t,0),b.x,b.y+fs+3);});x.restore();}}]});
+      scales:{x:{stacked:true,grid:{color:COL.grid},border:{display:true,color:'#333'}},y:{stacked:true,beginAtZero:true,grace:'15%',grid:{color:COL.grid},border:{display:true,color:'#333'},title:{display:true,text:'Caudal (m³/s)'},ticks:{callback:v=>fmt(v,0)}}}},
+    plugins:[{id:'tot',afterDatasetsDraw(c){const x=c.ctx;x.save();const fs=Chart.defaults.font.size;x.textAlign='center';
+      const mi=c.getDatasetMeta(0),mt=c.getDatasetMeta(1),mv=c.getDatasetMeta(2);
+      d.forEach((r,i)=>{const bt=mt.data[i],bv=mv.data[i],pi=mi.data[i];if(!bt)return;
+        x.font='bold '+fs+'px Arial';x.fillStyle='#fff';x.textBaseline='middle';
+        if(r.turbinado&&Math.abs(bt.base-bt.y)>fs+2)x.fillText(fmt(r.turbinado,0),bt.x,(bt.y+bt.base)/2);
+        if(bv&&r.vertedero&&Math.abs(bv.base-bv.y)>fs+2)x.fillText(fmt(r.vertedero,0),bv.x,(bv.y+bv.base)/2);
+        x.textBaseline='bottom';const top=(bv&&r.vertedero?bv.y:bt.y)-3;
+        x.lineWidth=4;x.strokeStyle='#fff';x.lineJoin='round';if(r.total){const t='Total '+fmt(r.total,0);x.strokeText(t,bt.x,top);x.fillStyle='#08306b';x.fillText(t,bt.x,top);}
+        if(pi&&r.ingreso){let yi=pi.y-7;if(Math.abs(yi-top)<fs+3)yi=Math.min(yi,top)-fs-3;const t2=fmt(r.ingreso,0);x.strokeText(t2,pi.x,yi);x.fillStyle='#000';x.fillText(t2,pi.x,yi);}
+      });x.restore();}}]});
   // G3 La Capilla
   G.g3=new Chart(document.getElementById('g3'),{type:'line',data:{labels:lab,datasets:[
     {label:'Nivel del río en La Capilla',data:d.map(r=>r.capNivel===''?null:r.capNivel),borderColor:COL.gris,backgroundColor:COL.gris,borderWidth:2,pointRadius:5,
