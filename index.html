@@ -177,15 +177,17 @@ function resumen(){
   return s;
 }
 
+const LOGO=new Image();LOGO.onload=()=>{if(D){document.getElementById('vista').src=imagen().toDataURL('image/png');}};LOGO.src='logo.png';
 function imagen(){
   const W=1080,pad=36,gh=430;
-  const c=document.createElement('canvas');c.width=W;c.height=330+4*(gh+70)+60;
+  const c=document.createElement('canvas');c.width=W;c.height=460+4*(gh+70)+60;
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
-  x.fillStyle='#1F3864';x.fillRect(0,0,W,86);
-  x.fillStyle='#fff';x.font='bold 30px Arial';x.fillText('Embalse Daule Peripa y río Daule en La Capilla',pad,52);
-  x.fillStyle='#222';x.font='22px Arial';let y=124;
+  if(LOGO.complete&&LOGO.naturalWidth){const lh=118,lw=LOGO.naturalWidth*lh/LOGO.naturalHeight;x.drawImage(LOGO,pad-8,6,lw,lh);}
+  x.fillStyle='#1F3864';x.fillRect(0,130,W,86);
+  x.fillStyle='#fff';x.font='bold 30px Arial';x.fillText('Embalse Daule Peripa y río Daule en La Capilla',pad,182);
+  x.fillStyle='#222';x.font='22px Arial';let y=254;
   resumen().split('\n').slice(0,-1).forEach(l=>{x.fillText(l,pad,y);y+=34;});
-  y=Math.max(y+10,330);
+  y=Math.max(y+10,460);
   const tit=['1. Nivel del embalse frente al máximo normal de operación (85 msnm)','2. Agua que entra (línea negra) y descarga al río (barras, total en recuadro), m³/s','3. Parte del caudal en La Capilla que viene de la presa (estimación SGIAR), m³/s','4. Nivel del río Daule en La Capilla frente a su nivel crítico (9,5 msnm)'];
   Chart.defaults.font.size=19;
   ['g1','g2','g4','g3'].forEach((k,i)=>{x.fillStyle='#1F3864';x.font='bold 22px Arial';x.fillText(tit[i],pad,y+26);
