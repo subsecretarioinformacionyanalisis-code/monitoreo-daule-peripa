@@ -61,7 +61,7 @@
     <p class="sub">Lecturas automáticas de CELEC EP (13h00 y 21h00). Desde 85 msnm la descarga es obligatoria.</p>
     <div class="graf"><canvas id="g1"></canvas></div></div>
   <div class="card"><h2>2. Agua que entra al embalse y descarga diaria al río Daule</h2>
-    <p class="sub">Caudal diario en m³/s. Cuando la línea negra está sobre la barra, el embalse sube.</p>
+    <p class="sub">Caudal diario en m³/s. Línea negra: agua que entra al embalse. Barras: descarga al río; el número en recuadro es la descarga total. Cuando la línea negra está sobre la barra, el embalse sube.</p>
     <div class="graf"><canvas id="g2"></canvas></div></div>
   <div class="card"><h2>3. Nivel del río Daule en La Capilla frente a su nivel crítico (9,5 msnm)</h2>
     <p class="sub">La Capilla es el punto de control de las descargas. En rojo, los días sobre el nivel crítico.</p>
@@ -130,8 +130,8 @@ function dibujar(){
         if(r.turbinado&&Math.abs(bt.base-bt.y)>fs+2)x.fillText(fmt(r.turbinado,0),bt.x,(bt.y+bt.base)/2);
         if(bv&&r.vertedero&&Math.abs(bv.base-bv.y)>fs+2)x.fillText(fmt(r.vertedero,0),bv.x,(bv.y+bv.base)/2);
         x.textBaseline='bottom';const top=(bv&&r.vertedero?bv.y:bt.y)-3;
-        x.lineWidth=4;x.strokeStyle='#fff';x.lineJoin='round';if(r.total){const t='Total '+fmt(r.total,0);x.strokeText(t,bt.x,top);x.fillStyle='#08306b';x.fillText(t,bt.x,top);}
-        if(pi&&r.ingreso){let yi=pi.y-7;if(Math.abs(yi-top)<fs+3)yi=Math.min(yi,top)-fs-3;const t2=fmt(r.ingreso,0);x.strokeText(t2,pi.x,yi);x.fillStyle='#000';x.fillText(t2,pi.x,yi);}
+        let bxTop=top;if(r.total){const t=fmt(r.total,0),w=x.measureText(t).width+12,h=fs+8,bx=bt.x-w/2,by=top-h-1;x.fillStyle='#fff';x.strokeStyle='#08306b';x.lineWidth=2;x.beginPath();x.rect(bx,by,w,h);x.fill();x.stroke();x.fillStyle='#08306b';x.textBaseline='middle';x.fillText(t,bt.x,by+h/2+1);x.textBaseline='bottom';bxTop=by;}x.lineWidth=4;x.strokeStyle='#fff';x.lineJoin='round';
+        if(pi&&r.ingreso){let yi=pi.y-7;if(yi>bxTop-2&&yi-fs<top+2)yi=Math.min(yi,bxTop-3);const t2=fmt(r.ingreso,0);x.strokeText(t2,pi.x,yi);x.fillStyle='#000';x.fillText(t2,pi.x,yi);}
       });x.restore();}}]});
   // G3 La Capilla
   G.g3=new Chart(document.getElementById('g3'),{type:'line',data:{labels:lab,datasets:[
@@ -168,7 +168,7 @@ function imagen(){
   x.fillStyle='#222';x.font='22px Arial';let y=124;
   resumen().split('\n').slice(0,-1).forEach(l=>{x.fillText(l,pad,y);y+=34;});
   y=Math.max(y+10,330);
-  const tit=['1. Nivel del embalse frente al máximo normal de operación (85 msnm)','2. Agua que entra al embalse y descarga diaria al río (m³/s)','3. Nivel del río Daule en La Capilla frente a su nivel crítico (9,5 msnm)'];
+  const tit=['1. Nivel del embalse frente al máximo normal de operación (85 msnm)','2. Agua que entra (línea negra) y descarga al río (barras, total en recuadro), m³/s','3. Nivel del río Daule en La Capilla frente a su nivel crítico (9,5 msnm)'];
   Chart.defaults.font.size=19;
   ['g1','g2','g3'].forEach((k,i)=>{x.fillStyle='#1F3864';x.font='bold 22px Arial';x.fillText(tit[i],pad,y+26);
     const ch=G[k];ch.resize(W-2*pad,gh);ch.update('none');x.drawImage(ch.canvas,pad,y+40,W-2*pad,gh);y+=gh+70;});
