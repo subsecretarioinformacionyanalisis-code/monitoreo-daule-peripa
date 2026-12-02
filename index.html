@@ -63,8 +63,8 @@
   <div class="card"><h2>2. Agua que entra al embalse y descarga diaria al río Daule</h2>
     <p class="sub">Caudal diario en m³/s. Línea negra: agua que entra al embalse. Barras: descarga al río; el número en recuadro es la descarga total. Cuando la línea negra está sobre la barra, el embalse sube.</p>
     <div class="graf"><canvas id="g2"></canvas></div></div>
-  <div class="card"><h2>3. Cuánto del caudal en La Capilla viene de la presa (estimación)</h2>
-    <p class="sub">Barras: descarga total de la presa del día anterior (tarda unas 21 horas en llegar a La Capilla). Línea verde: caudal total del río en La Capilla. El porcentaje es la parte del caudal en La Capilla que corresponde a la presa; el resto viene de lluvias y afluentes no regulados.</p>
+  <div class="card"><h2>3. Caudal en La Capilla 21 horas después de la descarga: cuánto viene de la presa (estimación)</h2>
+    <p class="sub">Barras: descarga total de la presa del día anterior (según CELEC EP, tarda unas 21 horas en llegar a La Capilla). Línea verde: caudal total del río en La Capilla. El porcentaje es la parte del caudal en La Capilla que corresponde a la presa; el resto viene de lluvias y afluentes no regulados.</p>
     <div class="graf"><canvas id="g4"></canvas></div></div>
   <div class="card"><h2>4. Nivel del río Daule en La Capilla frente a su nivel crítico (9,5 msnm)</h2>
     <p class="sub">La Capilla es el punto de control de las descargas. En rojo, los días sobre el nivel crítico.</p>
@@ -150,15 +150,17 @@ function dibujar(){
   const pct=d.map((r,i)=>prev[i]&&r.capQ?prev[i]/r.capQ*100:null);
   G.g4=new Chart(document.getElementById('g4'),{data:{labels:lab,datasets:[
     {type:'line',label:'Caudal total del río en La Capilla',data:d.map(r=>r.capQ===''?null:r.capQ),borderColor:'#238b45',backgroundColor:'#238b45',pointRadius:3,borderWidth:2,order:0},
-    {type:'bar',label:'Descarga de la presa del día anterior',data:prev,backgroundColor:'#9e9ac8',order:1}]},
+    {type:'bar',label:'Descarga de la presa del día anterior (llega 21 h después)',data:prev,backgroundColor:'#9e9ac8',order:1}]},
     options:{animation:false,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:i=>i.dataset.label+': '+fmt(i.parsed.y,0)+' m³/s'}}},
       scales:{x:{grid:{color:COL.grid},border:{display:true,color:'#333'}},y:{beginAtZero:true,grace:'12%',grid:{color:COL.grid},border:{display:true,color:'#333'},title:{display:true,text:'Caudal (m³/s)'},ticks:{callback:v=>fmt(v,0)}}}},
     plugins:[{id:'pct',afterDatasetsDraw(c){const x=c.ctx;x.save();const fs=Chart.defaults.font.size;x.font='bold '+fs+'px Arial';x.textAlign='center';
       const mb=c.getDatasetMeta(1),ml=c.getDatasetMeta(0);
       d.forEach((r,i)=>{const b=mb.data[i];if(!b||pct[i]===null)return;
         x.textBaseline='middle';x.fillStyle='#fff';if(Math.abs(b.base-b.y)>fs+2)x.fillText(fmt(prev[i],0),b.x,(b.y+b.base)/2);
-        x.textBaseline='bottom';let y=b.y-4;const p=ml.data[i];if(p&&Math.abs(p.y-y)<fs+4)y=Math.min(p.y,b.y)-6;
-        x.lineWidth=4;x.strokeStyle='#fff';const t=fmt(pct[i],0)+' %';x.strokeText(t,b.x,y);x.fillStyle='#54278f';x.fillText(t,b.x,y);});
+        x.textBaseline='bottom';const y=b.y-4;x.lineWidth=4;x.strokeStyle='#fff';const t=fmt(pct[i],0)+' %';x.strokeText(t,b.x,y);x.fillStyle='#54278f';x.fillText(t,b.x,y);});
+      ml.data.forEach((p,i)=>{const q=d[i].capQ;if(q===''||q==null||!p)return;let yq=p.y-7;const b=mb.data[i];
+        if(b&&pct[i]!==null){const yp=b.y-4;if(yq>yp-fs-4&&yq-fs<yp+2)yq=yp-fs-4;}
+        x.textBaseline='bottom';x.lineWidth=4;x.strokeStyle='#fff';const t=fmt(q,0);x.strokeText(t,p.x,yq);x.fillStyle='#238b45';x.fillText(t,p.x,yq);});
       x.restore();}}]});
   document.getElementById('resumen').textContent=resumen();
 }
@@ -188,7 +190,7 @@ function imagen(){
   x.fillStyle='#222';x.font='22px Arial';let y=254;
   resumen().split('\n').slice(0,-1).forEach(l=>{x.fillText(l,pad,y);y+=34;});
   y=Math.max(y+10,460);
-  const tit=['1. Nivel del embalse frente al máximo normal de operación (85 msnm)','2. Agua que entra (línea negra) y descarga al río (barras, total en recuadro), m³/s','3. Parte del caudal en La Capilla que viene de la presa (estimación SGIAR), m³/s','4. Nivel del río Daule en La Capilla frente a su nivel crítico (9,5 msnm)'];
+  const tit=['1. Nivel del embalse frente al máximo normal de operación (85 msnm)','2. Agua que entra (línea negra) y descarga al río (barras, total en recuadro), m³/s','3. La Capilla 21 h después de la descarga: parte que viene de la presa, m³/s','4. Nivel del río Daule en La Capilla frente a su nivel crítico (9,5 msnm)'];
   Chart.defaults.font.size=19;
   ['g1','g2','g4','g3'].forEach((k,i)=>{x.fillStyle='#1F3864';x.font='bold 22px Arial';x.fillText(tit[i],pad,y+26);
     const ch=G[k];ch.resize(W-2*pad,gh);ch.update('none');x.drawImage(ch.canvas,pad,y+40,W-2*pad,gh);y+=gh+70;});
