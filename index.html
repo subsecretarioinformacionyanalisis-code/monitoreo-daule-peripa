@@ -8,6 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADABAMAAACg8nE0AAAAGFBMVEX////Q3Ohij7pfcZAhcbU+U3kfOGTLGB0BdZuiAAACp0lEQVR42u3awW7TQBCA4X+SPoCdShwqDg7hxCkN5MIJqeWOxDvwUBx4A96gFdwbkr5AXZ+RiPfWHhovB9vBKyqxTcdSaSeXdqPanz3jmd0mK5/o9zXAAAMMMMAAAwwwwAADDDDAgCcD7P37T26+AKSMXiedMZK+nOoA9aukzOfdM/r1GVPdEPkzF44X2jnwX8Nx9V07yZvzcHyploNnH8rFJbCatmO/WMGN4h2k7w/pnlHmCXjVEL1JwHdilAFOE5B3QBEChWqS06hLvgcwIIh60dyFHjAEqhBI9FpFW2t/ytiBoAsk2wz8/Bx79P3a9VgZcLc9uJrdlDDqMkc3B1VwQdoTTgNI2+z6KLRV1IO/O+DjSnd34MyBTNFfVTST/uJyh8KPPqKpXA57XngNp/0C8rHfpaPME+gtyZKMjnbph2LfgBhggAEGGPDIPm2RRPG03lkOnuRT5EsLkQEGGGCAAQYYYIABj3vxm1uIDDDAAAMMMOA/2UQGwEXpJNnP+gKqpQNflmTASfOmHOmFKG8+Z73oKwcFna/1ewA2f0k9PEWj43G4+0czyR6YMSndndJ7tzsQdti08XAqWeoouV2uZy82PsvZhdtG6Ucp6SwOGL6IASrHVe5A3gI5XMNVMVbMwYvmyifd9nGuCAzqLSejoNn9UgQ23wBYL4PqONfrpqvm57rIAJlk1dJFbkuM60WubRUFMDrK6phVaoAHmTHJ6rY3AxjG7TaNBIq6FIIUJ5qV3JSwRF70w1xVVNudmpvbtyXeC2gSWqfCn7YPlmjegV+SN/OlP82pVrHHRhXauID1SdtX8Xm+3VWsNh+0M3P3XT1g0J4q2Ci431O7HjS/j6Z6Ew5y4LmW9HkGyAFckx68ilwtHNv/BwYYYIABBhhggAEAvwFPTaPq0VtMpwAAAABJRU5ErkJggg==">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <style>
   body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#f4f6f9;color:#222}
   header{background:#1F3864;color:#fff;padding:12px 16px}
@@ -50,7 +51,7 @@
 
   <div class="card">
     <div id="msg"></div>
-    <button class="wa" id="btnWa" onclick="compartir()" disabled>Compartir reporte por WhatsApp</button>
+    <button class="wa" id="btnWa" onclick="compartir()" disabled>Compartir reporte PDF por WhatsApp</button>
     <img id="vista" class="oculto" alt="Vista previa del reporte">
   </div>
 
@@ -236,14 +237,33 @@ function cargar(d){
   document.getElementById('btnWa').disabled=false;
 }
 
-function compartir(){
-  const c=imagen(), txt=resumen();
-  c.toBlob(async b=>{
-    const f=new File([b],'Daule_Peripa_'+new Date().toISOString().slice(0,10)+'.png',{type:'image/png'});
-    try{ if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:txt});return;} }catch(e){if(e.name==='AbortError')return;}
-    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click();
-    aviso('Imagen descargada. Ábrala y envíela por WhatsApp.','ok');
-  },'image/png');
+const TIT=['1. Nivel del embalse frente al máximo normal de operación (85 msnm)','2. Agua que entra (línea negra) y descarga al río (barras, total en recuadro), m³/s','3. La Capilla 21 h después de la descarga: parte que viene de la presa, m³/s','4. Nivel del río Daule en La Capilla frente a su nivel crítico (9,5 msnm)'];
+function chartPNG(k){const ch=G[k],dpr=ch.options.devicePixelRatio;ch.options.devicePixelRatio=3;Chart.defaults.font.size=19;ch.resize(1008,430);ch.update('none');
+  const u=ch.toBase64Image('image/png',1);Chart.defaults.font.size=11;ch.options.devicePixelRatio=dpr;ch.resize();ch.update('none');return u;}
+function construirPDF(){
+  const {jsPDF}=window.jspdf,M=30,PW=595,CW=PW-2*M,CH=CW*430/1008,ks=['g1','g2','g4','g3'];
+  const lines=resumen().split('\n').slice(0,-1);
+  const H=M+64+12+34+18+lines.length*15+12+ks.length*(24+CH+14)+30;
+  const doc=new jsPDF({unit:'pt',format:[PW,H],compress:true});const _t=doc.text.bind(doc);doc.text=(t,x,y,o)=>_t(String(t).replace(/³/g,'3'),x,y,o);
+  doc.setProperties({title:'Embalse Daule Peripa y río Daule en La Capilla',author:'SNGR, SGIAR'});
+  let y=M-10;
+  if(LOGO.naturalWidth){const lh=64;doc.addImage(LOGO,'PNG',M-6,y,lh*LOGO.naturalWidth/LOGO.naturalHeight,lh,undefined,'FAST');}
+  y+=64+12;
+  doc.setFillColor(31,56,100);doc.rect(0,y,PW,34,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(15);
+  doc.text('Embalse Daule Peripa y río Daule en La Capilla',M,y+22);y+=34+18;
+  doc.setTextColor(34,34,34);doc.setFont('helvetica','normal');doc.setFontSize(10.5);lines.forEach(l=>{doc.text(l,M,y);y+=15;});y+=12;
+  ks.forEach((k,i)=>{doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(31,56,100);doc.text(TIT[i],M,y+12);
+    doc.addImage(chartPNG(k),'PNG',M,y+20,CW,CH,undefined,'FAST');y+=24+CH+14;});
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(102,102,102);
+  doc.text('Fuente: CELEC EP Hidronación. Elaboración: SNGR, Subsecretaría de Gestión de la Información y Análisis de Riesgos.',M,H-16);
+  return doc.output('blob');
+}
+async function compartir(){
+  const b=construirPDF(), txt=resumen();
+  const f=new File([b],'Daule_Peripa_'+new Date().toISOString().slice(0,10)+'.pdf',{type:'application/pdf'});
+  try{ if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:txt});return;} }catch(e){if(e.name==='AbortError')return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click();
+  aviso('PDF descargado. Ábralo y envíelo por WhatsApp.','ok');
 }
 
 /* ---------- Arranque ---------- */
