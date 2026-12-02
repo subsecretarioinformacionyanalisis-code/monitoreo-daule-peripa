@@ -35,25 +35,12 @@
   .fuente{font-size:11px;color:#666}
   .oculto{display:none}
   #vista{width:100%;border:1px solid #ddd;border-radius:4px;margin-top:10px}
-  nav{display:flex;background:#1F3864;padding:0 12px 8px}
-  .tab{background:#2e4a7d;margin:0 6px 0 0;padding:8px 16px;font-size:14px}
-  .tab.act{background:#fff;color:#1F3864;font-weight:bold}
-  table.sim{border-collapse:collapse;width:100%;font-size:12px;margin:6px 0}
-  table.sim th,table.sim td{border:1px solid #ddd;padding:4px;text-align:center}
-  table.sim th{background:#eef2f8}
-  table.sim input{width:64px;padding:4px;font-size:13px;text-align:right}
-  .sem{display:inline-block;padding:2px 8px;border-radius:10px;color:#fff;font-weight:bold;font-size:11px}
-  .res li{margin:3px 0}
-  details.card summary{font-weight:bold;cursor:pointer}
-  .par{display:grid;grid-template-columns:1fr 90px;gap:4px 8px;align-items:center;font-size:12px;margin-top:8px}
-  .par input{width:84px;padding:4px}
 </style>
 </head>
 <body>
 <header><h1>Embalse Daule Peripa y río Daule en La Capilla</h1>
 <p id="estado">Cargando…</p></header>
-<nav id="tabs"><button class="tab act" id="tMon" onclick="vista('mon')">Monitoreo</button><button class="tab" id="tSimB" onclick="vista('sim')">Simulador</button></nav>
-<main><div id="vMon">
+<main>
   <div id="config" class="card oculto">
     <h2>Configuración inicial (una sola vez)</h2>
     <p class="sub">Pegue la dirección de la aplicación web de Apps Script y la clave de acceso que muestra la función <b>verToken</b>.</p>
@@ -93,45 +80,6 @@
     <button class="sec" onclick="mostrarConfig()">Configuración</button>
   </div>
   <p class="fuente">Fuente: CELEC EP Hidronación (notificaciones automáticas y reportes operativos diarios). Elaboración: SNGR, SGIAR. <a id="hoja" href="#" target="_blank">Hoja de datos</a></p>
-</div>
-<div id="vSim" class="oculto">
-  <div class="card"><h2>Simulador de escenarios: embalse, río Daule en La Capilla y pleamar</h2>
-    <p class="sub">Ingrese para los próximos 7 días la lluvia pronosticada (INAMHI), la pleamar máxima de Guayaquil (tabla de mareas INOCAR) y la descarga por vertedero que se quiera evaluar. El cálculo parte del último dato registrado. Es una estimación para comparar escenarios, no un pronóstico oficial.</p>
-    <div id="simIni" class="sub"></div>
-    <div><button class="sec" onclick="escenario(0)">Sin lluvia</button><button class="sec" onclick="escenario(20)">Lluvia moderada (20 mm/día)</button><button class="sec" onclick="escenario(50)">Lluvia fuerte (50 mm/día)</button></div>
-    <p class="sub" style="margin-top:8px">Vertedero: <select id="modo" onchange="simular()"><option value="man">usar el que ingreso en la tabla</option><option value="min">calcular el mínimo para no superar 85 msnm</option></select></p>
-    <div style="overflow-x:auto"><table class="sim" id="tSim"></table></div>
-    <button onclick="simular()">Simular</button>
-    <button class="wa" id="btnSim" onclick="compartirSim()" style="margin-top:8px">Compartir simulación PDF por WhatsApp</button>
-  </div>
-  <div class="card"><h2>Resultado del escenario</h2><ul class="res sub" id="simRes"></ul></div>
-  <div class="card"><h2>A. Nivel del embalse simulado frente al máximo normal de operación (85 msnm)</h2>
-    <div class="graf"><canvas id="s1"></canvas></div></div>
-  <div class="card"><h2>B. Río Daule en La Capilla simulado frente a su nivel crítico (9,5 msnm) y pleamar en Guayaquil</h2>
-    <p class="sub">Línea: nivel estimado en La Capilla. Barras celestes: pleamar máxima del día en Guayaquil (eje derecho). La pleamar frena el drenaje del Daule y del Guayas aguas abajo.</p>
-    <div class="graf"><canvas id="s2"></canvas></div></div>
-  <div class="card"><h2>C. Coincidencia de caudal alto y pleamar (cantones aguas abajo de La Capilla)</h2>
-    <p class="sub">Indicador de coincidencia, no un nivel calculado: rojo, La Capilla sobre 9,5 msnm con pleamar alta; naranja, La Capilla sobre 9,5 msnm, o sobre 9,2 msnm con pleamar alta; amarillo, La Capilla sobre 9,2 msnm o pleamar alta; verde, ninguna condición.</p>
-    <div id="semaf"></div></div>
-  <details class="card"><summary>Supuestos y parámetros del cálculo</summary>
-    <p class="sub">1. Embalse: el nivel cambia cada día según (ingreso menos turbinado menos vertedero) dividido para el área del espejo de agua. Con 280 km² este balance reproduce los niveles reportados por CELEC del 24/11 al 01/12 con un error medio de 0,7 cm por día.<br>
-    2. Ingreso al embalse: el ingreso del día anterior baja hacia un caudal base (recesión) y se suma el aporte de la lluvia media en la cuenca alta. La lluvia del pluviómetro de la presa no explica bien el ingreso, por eso este coeficiente es referencial y conviene ajustarlo con cada evento.<br>
-    3. La Capilla: caudal = descarga de la presa del día anterior (tarda unas 21 horas, según CELEC EP) más el aporte de ríos no regulados entre la presa y La Capilla. El nivel se obtiene con la relación caudal-nivel ajustada por la SGIAR con los reportes de CELEC (R² 0,995).<br>
-    4. Pleamar: se compara con un umbral; no se calcula el nivel del río aguas abajo.</p>
-    <div class="par">
-      <span>Área del espejo de agua (km²)</span><input id="pA" type="number" value="280">
-      <span>Turbinado (m³/s)</span><input id="pT" type="number" value="400">
-      <span>Ingreso base sin lluvia (m³/s)</span><input id="pBa" type="number" value="600">
-      <span>Recesión diaria del ingreso (0 a 1)</span><input id="pRa" type="number" step="0.05" value="0.5">
-      <span>Ingreso adicional por mm de lluvia en cuenca alta (m³/s)</span><input id="pKa" type="number" value="20">
-      <span>Aporte base no regulado hasta La Capilla (m³/s)</span><input id="pBb" type="number" value="200">
-      <span>Recesión diaria del aporte no regulado (0 a 1)</span><input id="pRb" type="number" step="0.05" value="0.7">
-      <span>Aporte adicional por mm de lluvia en cuenca media y baja (m³/s)</span><input id="pKb" type="number" value="10">
-      <span>Umbral de pleamar alta en Guayaquil (m)</span><input id="pPl" type="number" step="0.1" value="4.5">
-    </div>
-    <button class="sec" onclick="simular()">Recalcular</button>
-  </details>
-</div>
 </main>
 <script>
 const COL={azul:'#08306b',turb:'#2171b5',vert:'#fd8d3c',rojo:'#cb181d',gris:'#555',grid:'#ebebeb'};
@@ -333,111 +281,6 @@ async function compartir(){
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();
   window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
   aviso('En este equipo no se puede adjuntar directo: el PDF se descargó y se abrió WhatsApp con el resumen; adjunte el PDF con el clip.','ok');
-}
-
-/* ---------- Simulador ---------- */
-let S={},SIM=null,SIMF=null;
-const NDIAS=7;
-function vista(v){document.getElementById('vMon').classList.toggle('oculto',v!=='mon');document.getElementById('vSim').classList.toggle('oculto',v!=='sim');
-  document.getElementById('tMon').classList.toggle('act',v==='mon');document.getElementById('tSimB').classList.toggle('act',v==='sim');
-  if(v==='sim'){if(!document.getElementById('tSim').rows.length)armarTabla();simular();}}
-const sumaDia=(f,k)=>{const d=new Date(f+'T12:00:00');d.setDate(d.getDate()+k);return d.toISOString().slice(0,10);};
-function armarTabla(){
-  if(!D||!D.diario.length)return;const u=D.diario[D.diario.length-1];
-  let h='<tr><th>Día</th><th>Lluvia cuenca alta, presa (mm)</th><th>Lluvia cuenca media y baja (mm)</th><th>Pleamar máx. Guayaquil (m)</th><th>Vertedero (m³/s)</th></tr>';
-  for(let i=0;i<NDIAS;i++){h+='<tr><td>'+fdia(sumaDia(u.fecha,i+1))+'</td><td><input inputmode="decimal" id="pa'+i+'" value="0"></td><td><input inputmode="decimal" id="pb'+i+'" value="0"></td><td><input inputmode="decimal" id="pl'+i+'" placeholder="m"></td><td><input inputmode="decimal" id="vv'+i+'" value="'+Math.round(+u.vertedero||0)+'"></td></tr>';}
-  document.getElementById('tSim').innerHTML=h;
-}
-function escenario(mm){if(!document.getElementById('tSim').rows.length)armarTabla();for(let i=0;i<NDIAS;i++){document.getElementById('pa'+i).value=mm;document.getElementById('pb'+i).value=mm;}simular();}
-const num=id=>{const v=parseFloat(String(document.getElementById(id).value).replace(',','.'));return isNaN(v)?0:v;};
-const hCap=q=>q>0?-12.27571+2.98278*Math.log(q):null;
-function simular(){
-  if(!D||!D.diario.length)return;if(!document.getElementById('tSim').rows.length)armarTabla();
-  const d=D.diario,u=d[d.length-1],pr=d.length>1?d[d.length-2]:null;
-  const A=num('pA')*1e6,T=num('pT'),ba=num('pBa'),ra=num('pRa'),ka=num('pKa'),bb=num('pBb'),rb=num('pRb'),kb=num('pKb'),um=num('pPl'),modo=document.getElementById('modo').value;
-  const n0=D.nivel.length?D.nivel[D.nivel.length-1][1]:+u.nivel;
-  let N=n0,Qi=+u.ingreso,out=+u.total,lat=(pr&&u.capQ!=='')?Math.max(0,+u.capQ-(+pr.total)):bb;
-  document.getElementById('simIni').innerHTML='Condición de partida: embalse en <b>'+fmt(n0,3)+' msnm</b>; reporte del '+fdia(u.fecha)+': ingreso '+fmt(Qi,0)+' m³/s, descarga '+fmt(out,0)+' m³/s, La Capilla '+fmt(u.capQ,0)+' m³/s ('+fmt(u.capNivel,2)+' msnm).';
-  const filas=[];
-  for(let i=0;i<NDIAS;i++){
-    const Pa=num('pa'+i),Pb=num('pb'+i),plS=document.getElementById('pl'+i).value,pl=plS===''?null:num('pl'+i);
-    Qi=ba+ra*(Qi-ba)+ka*Pa; lat=bb+rb*(lat-bb)+kb*Pb;
-    const Qc=out+lat,hc=hCap(Qc);
-    let V=num('vv'+i);
-    if(modo==='min'){V=Math.max(0,Qi-T-(85-N)*A/86400);document.getElementById('vv'+i).value=Math.round(V);}
-    N=N+(Qi-T-V)*86400/A; out=T+V;
-    const alta=pl!==null&&pl>=um;
-    const sem=(hc>=9.5&&alta)?'rojo':(hc>=9.5||(hc>=9.2&&alta))?'naranja':(hc>=9.2||alta)?'amarillo':'verde';
-    filas.push({fecha:sumaDia(u.fecha,i+1),Pa,Pb,pl,Qi,V,N,Qc,hc,sem});
-  }
-  SIM={n0,fecha0:u.fecha,filas,um,modo};SIMF=null;
-  dibujarSim();setTimeout(()=>{try{SIMF=new File([construirPDFsim()],'Simulacion_Daule_Peripa_'+new Date().toISOString().slice(0,10)+'.pdf',{type:'application/pdf'});}catch(e){SIMF=null;}},100);
-}
-function textoSim(){
-  const f=SIM.filas,ult=f[f.length-1],L=[];
-  const sobre=f.find(r=>r.N>85.0005);
-  L.push('Embalse al '+fdia(ult.fecha)+': '+fmt(ult.N,2)+' msnm'+(ult.N<85?', a '+fmt(85-ult.N,2)+' m de la cota 85.':'.'));
-  L.push(sobre?'Supera los 85 msnm el '+fdia(sobre.fecha)+'.':'No supera los 85 msnm en los 7 días.');
-  const vmax=f.reduce((a,r)=>r.V>a.V?r:a,f[0]);
-  L.push((SIM.modo==='min'?'Vertedero mínimo necesario: hasta ':'Vertedero ingresado: hasta ')+fmt(vmax.V,0)+' m³/s ('+fdia(vmax.fecha)+').');
-  const cr=f.filter(r=>r.hc>=9.5);
-  L.push(cr.length?'La Capilla sobre 9,5 msnm en '+cr.length+' día(s): '+cr.map(r=>fdia(r.fecha)).join(', ')+'; máximo '+fmt(Math.max(...f.map(r=>r.hc)),2)+' msnm.':'La Capilla se mantiene bajo 9,5 msnm (máximo '+fmt(Math.max(...f.map(r=>r.hc)),2)+' msnm).');
-  const co=f.filter(r=>r.sem==='rojo'||r.sem==='naranja');
-  if(Math.max(...f.map(r=>r.Qc))>1700)L.push('Nota: caudales en La Capilla sobre 1.700 m³/s están fuera del rango observado con que se ajustó la relación caudal-nivel; esos niveles son referenciales.');
-  L.push(co.length?'Días en naranja o rojo aguas abajo: '+co.map(r=>fdia(r.fecha)).join(', ')+'.':'Sin días en naranja o rojo aguas abajo.');
-  return L;
-}
-const SEMC={rojo:'#cb181d',naranja:'#fd8d3c',amarillo:'#e6b800',verde:'#2ca25f'};
-function dibujarSim(){
-  const f=SIM.filas;document.getElementById('simRes').innerHTML=textoSim().map(t=>'<li>'+t+'</li>').join('');
-  document.getElementById('semaf').innerHTML='<table class="sim"><tr><th>Día</th><th>La Capilla (msnm)</th><th>Pleamar (m)</th><th>Condición</th></tr>'+f.map(r=>'<tr><td>'+fdia(r.fecha)+'</td><td>'+fmt(r.hc,2)+'</td><td>'+(r.pl===null?'s/d':fmt(r.pl,2))+'</td><td><span class="sem" style="background:'+SEMC[r.sem]+'">'+r.sem.toUpperCase()+'</span></td></tr>').join('')+'</table>';
-  Object.values(S).forEach(c=>c.destroy());
-  const lab=[fdia(SIM.fecha0)+' (hoy)'].concat(f.map(r=>fdia(r.fecha)));
-  const ej=t=>({x:{grid:{color:COL.grid},border:{display:true,color:'#333'}},y:{grid:{color:COL.grid},border:{display:true,color:'#333'},title:{display:true,text:t}}});
-  const val=(dsi,dec,col,dy)=>({id:'v'+dsi,afterDatasetsDraw(c){const x=c.ctx,fs=Chart.defaults.font.size;x.save();x.font='bold '+fs+'px Arial';x.textAlign='center';x.textBaseline='bottom';
-    c.getDatasetMeta(dsi).data.forEach((p,i)=>{const v=c.data.datasets[dsi].data[i];if(v==null)return;const t=fmt(v,dec);x.lineWidth=4;x.strokeStyle='#fff';x.strokeText(t,p.x,p.y-dy);x.fillStyle=col;x.fillText(t,p.x,p.y-dy);});x.restore();}});
-  const s1=ej('Nivel del embalse (msnm)');s1.y.suggestedMax=85.3;s1.y.ticks={callback:v=>fmt(v,1)};
-  S.s1=new Chart(document.getElementById('s1'),{type:'line',data:{labels:lab,datasets:[
-    {label:'Nivel del embalse simulado',data:[SIM.n0].concat(f.map(r=>r.N)),borderColor:COL.azul,backgroundColor:COL.azul,pointRadius:4,borderWidth:2},
-    {label:'Nivel máximo normal de operación (85 msnm)',data:lab.map(()=>85),borderColor:COL.rojo,backgroundColor:COL.rojo,borderDash:[7,5],pointRadius:0,borderWidth:2}]},
-    options:{animation:false,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:s1},plugins:[val(0,2,COL.azul,8)]});
-  const s2=ej('Nivel en La Capilla (msnm)');s2.y.suggestedMax=10;s2.y.suggestedMin=7.5;s2.y.ticks={callback:v=>fmt(v,1)};
-  s2.y2={position:'right',min:0,max:6,grid:{display:false},border:{display:true,color:'#333'},title:{display:true,text:'Pleamar Guayaquil (m)'}};
-  S.s2=new Chart(document.getElementById('s2'),{data:{labels:lab.slice(1),datasets:[
-    {type:'line',label:'Nivel estimado en La Capilla',data:f.map(r=>r.hc),borderColor:COL.gris,backgroundColor:COL.gris,borderWidth:2,pointRadius:5,pointBackgroundColor:f.map(r=>r.hc>=9.5?COL.rojo:COL.turb),pointBorderColor:'#222',order:0},
-    {type:'line',label:'Nivel crítico en La Capilla (9,5 msnm)',data:f.map(()=>9.5),borderColor:COL.rojo,backgroundColor:COL.rojo,borderDash:[7,5],pointRadius:0,borderWidth:2,order:0},
-    {type:'bar',label:'Pleamar máxima en Guayaquil',data:f.map(r=>r.pl),backgroundColor:'rgba(158,202,225,0.55)',yAxisID:'y2',order:2}]},
-    options:{animation:false,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:s2},plugins:[val(0,2,'#222',8)]});
-}
-function chartPNGc(ch){const dpr=ch.options.devicePixelRatio;ch.options.devicePixelRatio=3;Chart.defaults.font.size=19;ch.resize(1008,430);ch.update('none');
-  const u=ch.toBase64Image('image/png',1);Chart.defaults.font.size=11;ch.options.devicePixelRatio=dpr;ch.resize();ch.update('none');return u;}
-function construirPDFsim(){
-  const {jsPDF}=window.jspdf,M=30,PW=595,CW=PW-2*M,CH=CW*430/1008,f=SIM.filas,L=textoSim();
-  const tmp=new jsPDF({unit:'pt'});tmp.setFontSize(10.5);const intro='Estimación SGIAR para comparar escenarios, no es un pronóstico oficial. Parte del embalse en '+fmt(SIM.n0,3)+' msnm (reporte CELEC del '+fdia(SIM.fecha0)+').';
-  const LL=L.map(l=>tmp.splitTextToSize('• '+l.replace(/³/g,'3'),CW));tmp.setFontSize(9.5);const IL=tmp.splitTextToSize(intro,CW);
-  const H=M+64+12+34+18+IL.length*13+4+LL.reduce((a,x)=>a+x.length*14,0)+14+18+(f.length+1)*14+16+2*(24+CH+14)+60;
-  const doc=new jsPDF({unit:'pt',format:[PW,H],compress:true});const _t=doc.text.bind(doc);doc.text=(t,x,y,o)=>_t(String(t).replace(/³/g,'3').replace(/²/g,'2'),x,y,o);
-  let y=M-10;if(LOGO.naturalWidth){const lh=64;doc.addImage(LOGO,'PNG',M-6,y,lh*LOGO.naturalWidth/LOGO.naturalHeight,lh,undefined,'FAST');}y+=64+12;
-  doc.setFillColor(31,56,100);doc.rect(0,y,PW,34,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(14);
-  doc.text('Simulación de escenario: embalse Daule Peripa y río Daule',M,y+22);y+=34+18;
-  doc.setTextColor(34,34,34);doc.setFont('helvetica','normal');doc.setFontSize(9.5);
-  IL.forEach(l=>{doc.text(l,M,y);y+=13;});y+=4;
-  doc.setFontSize(10.5);LL.forEach(ls=>ls.forEach(l=>{doc.text(l,M,y);y+=14;}));y+=14;
-  doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(31,56,100);doc.text('Datos de entrada y resultado por día',M,y);y+=18;
-  const cols=['Día','Lluvia alta (mm)','Lluvia baja (mm)','Pleamar (m)','Vertedero (m3/s)','Embalse (msnm)','La Capilla (msnm)','Condición'],cx=[0,40,110,178,234,306,378,458];
-  doc.setFontSize(7.8);doc.setTextColor(34,34,34);cols.forEach((c,i)=>doc.text(c,M+cx[i],y));y+=14;doc.setFont('helvetica','normal');
-  f.forEach(r=>{[fdia(r.fecha),fmt(r.Pa,0),fmt(r.Pb,0),r.pl===null?'s/d':fmt(r.pl,2),fmt(r.V,0),fmt(r.N,2),fmt(r.hc,2),r.sem.toUpperCase()].forEach((c,i)=>doc.text(c,M+cx[i],y));y+=14;});y+=16;
-  [['A. Nivel del embalse simulado frente a 85 msnm',S.s1],['B. La Capilla simulada frente a 9,5 msnm y pleamar en Guayaquil',S.s2]].forEach(([t,ch])=>{
-    doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(31,56,100);doc.text(t,M,y+12);doc.addImage(chartPNGc(ch),'PNG',M,y+20,CW,CH,undefined,'FAST');y+=24+CH+14;});
-  doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(102,102,102);
-  doc.text('Supuestos: balance diario con espejo de agua de '+fmt(num('pA'),0)+' km2; tránsito presa a La Capilla 21 h (CELEC EP); relación caudal-nivel en La Capilla ajustada por la SGIAR;',M,H-40);
-  doc.text('umbral de pleamar alta '+fmt(SIM.um,1)+' m (tabla de mareas INOCAR, Guayaquil). Fuente de datos: CELEC EP Hidronación. Elaboración: SNGR, SGIAR.',M,H-29);
-  return doc.output('blob');
-}
-async function compartirSim(){
-  if(!SIM)simular();const f=SIMF||new File([construirPDFsim()],'Simulacion_Daule_Peripa.pdf',{type:'application/pdf'}),txt='Simulación de escenario Daule Peripa:\n• '+textoSim().join('\n• ');
-  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:txt});}catch(e){if(e.name!=='AbortError')alert('Toque otra vez el botón para compartir.');}return;}
-  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
 }
 
 /* ---------- Arranque ---------- */
