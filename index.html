@@ -188,7 +188,7 @@ function resumen(){
   return s;
 }
 
-const LOGO=new Image();LOGO.onload=()=>{if(D){document.getElementById('vista').src=imagen().toDataURL('image/png');}};LOGO.src='logo.png';
+const LOGO=new Image();LOGO.onload=()=>{if(D){document.getElementById('vista').src=imagen().toDataURL('image/png');setTimeout(prepararPDF,100);}};LOGO.src='logo.png';
 function imagen(){
   const W=1080,pad=36,gh=430;
   const c=document.createElement('canvas');c.width=W;c.height=460+4*(gh+70)+60;
@@ -243,6 +243,7 @@ function cargar(d){
   D=d;dibujar();
   const v=document.getElementById('vista');v.src=imagen().toDataURL('image/png');v.classList.remove('oculto');
   document.getElementById('btnWa').disabled=false;
+  setTimeout(prepararPDF,100);
 }
 
 const TIT=['1. Nivel del embalse frente al máximo normal de operación (85 msnm)','2. Agua que entra (línea negra) y descarga al río (barras, total en recuadro), m³/s','3. La Capilla 21 h después de la descarga: parte que viene de la presa, m³/s','4. Nivel del río Daule en La Capilla frente a su nivel crítico (9,5 msnm)'];
@@ -266,12 +267,20 @@ function construirPDF(){
   doc.text('Fuente: CELEC EP Hidronación. Elaboración: SNGR, Subsecretaría de Gestión de la Información y Análisis de Riesgos.',M,H-16);
   return doc.output('blob');
 }
+let PDF=null;
+const nombrePDF=()=>'Daule_Peripa_'+new Date().toISOString().slice(0,10)+'.pdf';
+function prepararPDF(){try{PDF=new File([construirPDF()],nombrePDF(),{type:'application/pdf'});}catch(e){PDF=null;}}
 async function compartir(){
-  const b=construirPDF(), txt=resumen();
-  const f=new File([b],'Daule_Peripa_'+new Date().toISOString().slice(0,10)+'.pdf',{type:'application/pdf'});
-  try{ if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:txt});return;} }catch(e){if(e.name==='AbortError')return;}
-  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click();
-  aviso('PDF descargado. Ábralo y envíelo por WhatsApp.','ok');
+  const f=PDF||new File([construirPDF()],nombrePDF(),{type:'application/pdf'}), txt=resumen();
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f],text:txt});}
+    catch(e){if(e.name!=='AbortError')aviso('No se abrió el menú para compartir. Toque otra vez el botón verde.','mal');}
+    return;
+  }
+  // Equipo sin opción de adjuntar archivos al compartir (p. ej. computadora): descarga el PDF y abre WhatsApp con el resumen
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();
+  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
+  aviso('En este equipo no se puede adjuntar directo: el PDF se descargó y se abrió WhatsApp con el resumen; adjunte el PDF con el clip.','ok');
 }
 
 /* ---------- Arranque ---------- */
