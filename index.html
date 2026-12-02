@@ -118,7 +118,15 @@ function dibujar(){
     {label:'Nivel máximo normal de operación (85 msnm)',data:[{x:xmin,y:D.cotaMax},{x:xmax,y:D.cotaMax}],borderColor:COL.rojo,backgroundColor:COL.rojo,borderDash:[7,5],pointRadius:0,borderWidth:2}]},
     options:{animation:false,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{title:i=>new Date(i[0].parsed.x).toLocaleString('es-EC'),label:i=>fmt(i.parsed.y,3)+' msnm'}}},
       scales:Object.assign(ejes('Nivel (msnm)'),{x:{type:'linear',min:xmin,max:xmax,grid:{color:COL.grid},border:{display:true,color:'#333'},ticks:{callback:v=>fdt(v),maxTicksLimit:10}},
-        y:{grid:{color:COL.grid},border:{display:true,color:'#333'},title:{display:true,text:'Nivel del embalse (msnm)'},suggestedMax:D.cotaMax+0.2,ticks:{callback:v=>fmt(v,1)}}})}});
+        y:{grid:{color:COL.grid},border:{display:true,color:'#333'},title:{display:true,text:'Nivel del embalse (msnm)'},suggestedMax:D.cotaMax+0.2,ticks:{callback:v=>fmt(v,1)}}})},
+    plugins:[{id:'falta',afterDatasetsDraw(c){if(!n.length)return;const u=n[n.length-1],x=c.ctx,fs=Chart.defaults.font.size;
+      const px=c.scales.x.getPixelForValue(u[0])-fs*0.9,y1=c.scales.y.getPixelForValue(u[1]),y0=c.scales.y.getPixelForValue(D.cotaMax);
+      if(!(y1>y0+6))return;const h=Math.max(4,fs*0.45);x.save();x.strokeStyle='#cb181d';x.fillStyle='#cb181d';x.lineWidth=Math.max(1.5,fs/8);
+      x.beginPath();x.moveTo(px,y0+2);x.lineTo(px,y1-2);x.stroke();
+      x.beginPath();x.moveTo(px,y0+1);x.lineTo(px-h,y0+1+h*1.6);x.lineTo(px+h,y0+1+h*1.6);x.closePath();x.fill();
+      x.beginPath();x.moveTo(px,y1-1);x.lineTo(px-h,y1-1-h*1.6);x.lineTo(px+h,y1-1-h*1.6);x.closePath();x.fill();
+      const t='Faltan '+fmt(D.cotaMax-u[1],2)+' m para 85 msnm';x.font='bold '+fs+'px Arial';x.textAlign='right';x.textBaseline='middle';
+      const ty=(y0+y1)/2;x.lineWidth=4;x.strokeStyle='#fff';x.strokeText(t,px-h-4,ty);x.fillStyle='#cb181d';x.fillText(t,px-h-4,ty);x.restore();}}]});
   // G2 caudales
   const lab=d.map(r=>fdia(r.fecha));
   G.g2=new Chart(document.getElementById('g2'),{data:{labels:lab,datasets:[
