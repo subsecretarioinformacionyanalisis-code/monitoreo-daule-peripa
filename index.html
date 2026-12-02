@@ -234,30 +234,33 @@ async function procesar(texto){
   try{
     const j=await llamar(texto);
     try{localStorage.setItem('cache',JSON.stringify(j.datos));}catch(e){}
-    cargar(j.datos);
+    cargar(j.datos,true);
     const g=j.guardados||[];
     if(texto&&!g.length){aviso('No se reconoció un reporte de CELEC en el mensaje. Se muestran los últimos datos.','mal');}
     else{
       const n=j.datos.nivel,u=n[n.length-1],k=j.nuevos||0;
       const ult=u?' Último nivel recibido: '+fmt(u[1],3)+' msnm ('+fdt(u[0])+' '+new Date(u[0]).toTimeString().slice(0,5)+').':'';
       const cor=texto?'':(k?(k===1?'Se leyó 1 correo nuevo de CELEC.':'Se leyeron '+k+' correos nuevos de CELEC.'):'Correo de CELEC revisado.');
-      aviso((g.length?'Reporte registrado ('+g.map(x=>fdia(x.fecha)).join(', ')+'). ':'')+cor+ult+' Reporte actualizado, listo para compartir.','ok');}
+      aviso((g.length?'Reporte registrado ('+g.map(x=>fdia(x.fecha)).join(', ')+'). ':'')+cor+ult+' Reporte actualizado.','ok');}
     document.getElementById('txt').value='';
-  }catch(e){ err(e); }
+  }catch(e){ err(e); if(D&&!PDF){CLAVE=JSON.stringify([D.nivel,D.diario]);prepararPDF();} }
   finally{ bA.disabled=false; }
 }
 
-function cargar(d){
+let CLAVE='';
+function cargar(d,conPDF){
+  const k=JSON.stringify([d.nivel,d.diario]);
+  if(k===CLAVE&&PDF)return;          // mismos datos: no se vuelve a dibujar ni a armar el PDF
   D=d;dibujar();
   const v=document.getElementById('vista');v.src=imagen().toDataURL('image/png');v.classList.remove('oculto');
-  document.getElementById('btnWa').disabled=false;
-  setTimeout(prepararPDF,100);
+  if(conPDF){CLAVE=k;prepararPDF();}
 }
 
 const TIT=['1. Nivel del embalse frente al máximo normal de operación (85 msnm)','2. Agua que entra (línea negra) y descarga al río (barras, total en recuadro), m³/s','3. La Capilla 21 h después de la descarga: parte que viene de la presa, m³/s','4. Nivel del río Daule en La Capilla frente a su nivel crítico (9,5 msnm)'];
 function chartPNG(k){const ch=G[k],dpr=ch.options.devicePixelRatio;ch.options.devicePixelRatio=3;Chart.defaults.font.size=19;ch.resize(1008,430);ch.update('none');
   const u=ch.toBase64Image('image/png',1);Chart.defaults.font.size=11;ch.options.devicePixelRatio=dpr;ch.resize();ch.update('none');return u;}
-function construirPDF(){
+const pausa=()=>new Promise(r=>setTimeout(r,0));
+async function construirPDF(){
   const {jsPDF}=window.jspdf,M=30,PW=595,CW=PW-2*M,CH=CW*430/1008,ks=['g1','g2','g4','g3'];
   const lines=resumen().split('\n').slice(0,-1);
   const H=M+64+12+34+18+lines.length*15+12+ks.length*(24+CH+14)+30;
@@ -269,17 +272,27 @@ function construirPDF(){
   doc.setFillColor(31,56,100);doc.rect(0,y,PW,34,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(15);
   doc.text('Embalse Daule Peripa y río Daule en La Capilla',M,y+22);y+=34+18;
   doc.setTextColor(34,34,34);doc.setFont('helvetica','normal');doc.setFontSize(10.5);lines.forEach(l=>{doc.text(l,M,y);y+=15;});y+=12;
-  ks.forEach((k,i)=>{doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(31,56,100);doc.text(TIT[i],M,y+12);
-    doc.addImage(chartPNG(k),'PNG',M,y+20,CW,CH,undefined,'FAST');y+=24+CH+14;});
+  for(let i=0;i<ks.length;i++){await pausa();   // deja respirar a la pantalla entre gráfico y gráfico
+    doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(31,56,100);doc.text(TIT[i],M,y+12);
+    doc.addImage(chartPNG(ks[i]),'PNG',M,y+20,CW,CH,undefined,'FAST');y+=24+CH+14;}
+  await pausa();
   doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(102,102,102);
   doc.text('Fuente: CELEC EP Hidronación. Elaboración: SNGR, Subsecretaría de Gestión de la Información y Análisis de Riesgos.',M,H-16);
   return doc.output('blob');
 }
 let PDF=null;
 const nombrePDF=()=>'Daule_Peripa_'+new Date().toISOString().slice(0,10)+'.pdf';
-function prepararPDF(){try{PDF=new File([construirPDF()],nombrePDF(),{type:'application/pdf'});}catch(e){PDF=null;}}
+let turno=0;
+async function prepararPDF(){
+  const t=++turno,b=document.getElementById('btnWa');
+  PDF=null;b.disabled=true;b.textContent='Preparando el PDF…';
+  try{const blob=await construirPDF();if(t!==turno)return;PDF=new File([blob],nombrePDF(),{type:'application/pdf'});}
+  catch(e){if(t===turno)PDF=null;}
+  if(t===turno){b.disabled=!PDF;b.textContent='Compartir reporte PDF por WhatsApp';}
+}
 async function compartir(){
-  const f=PDF||new File([construirPDF()],nombrePDF(),{type:'application/pdf'}), txt=resumen();
+  if(!PDF)return;
+  const f=PDF, txt=resumen();
   if(navigator.canShare&&navigator.canShare({files:[f]})){
     try{await navigator.share({files:[f],text:txt});}
     catch(e){if(e.name!=='AbortError')aviso('No se abrió el menú para compartir. Toque otra vez el botón verde.','mal');}
@@ -301,7 +314,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
   const q=new URLSearchParams(location.search);
   const compartido=[q.get('title'),q.get('text'),q.get('url')].filter(Boolean).join('\n');
   if(q.toString()||location.hash)history.replaceState(null,'',location.pathname);
-  const c=LS.get('cache');if(c){try{cargar(JSON.parse(c));}catch(e){}}
+  const c=LS.get('cache');if(c){try{cargar(JSON.parse(c),false);}catch(e){}}
   procesar(compartido);
 })();
 </script>
