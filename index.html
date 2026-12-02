@@ -257,7 +257,7 @@ function cargar(d,conPDF){
 }
 
 const TIT=['1. Nivel del embalse frente al máximo normal de operación (85 msnm)','2. Agua que entra (línea negra) y descarga al río (barras, total en recuadro), m³/s','3. La Capilla 21 h después de la descarga: parte que viene de la presa, m³/s','4. Nivel del río Daule en La Capilla frente a su nivel crítico (9,5 msnm)'];
-function chartPNG(k){const ch=G[k],dpr=ch.options.devicePixelRatio;ch.options.devicePixelRatio=3;Chart.defaults.font.size=19;ch.resize(1008,430);ch.update('none');
+function chartPNG(k){const ch=G[k],dpr=ch.options.devicePixelRatio;ch.options.devicePixelRatio=2;Chart.defaults.font.size=19;ch.resize(1008,430);ch.update('none');
   const u=ch.toBase64Image('image/png',1);Chart.defaults.font.size=11;ch.options.devicePixelRatio=dpr;ch.resize();ch.update('none');return u;}
 const pausa=()=>new Promise(r=>setTimeout(r,0));
 async function construirPDF(){
