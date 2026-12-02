@@ -29,6 +29,8 @@
   button{background:#1F3864;color:#fff;border:0;border-radius:6px;padding:12px 14px;font-size:15px;margin:6px 6px 0 0;cursor:pointer}
   button.wa{background:#1a7f37;width:100%;font-size:17px;padding:16px;margin:0}
   button.wa:disabled{background:#9ca3af}
+  button.act{width:100%;font-size:16px;padding:14px;margin:0 0 10px 0}
+  button.act:disabled{background:#9ca3af}
   button.sec{background:#6b7280}
   #msg{font-size:14px;margin:0 0 8px}
   #msg.ok{color:#1a7f37}#msg.mal{color:#cb181d}
@@ -51,6 +53,7 @@
 
   <div class="card">
     <div id="msg"></div>
+    <button class="act" id="btnAct" onclick="procesar('')">Actualizar con el último correo de CELEC</button>
     <button class="wa" id="btnWa" onclick="compartir()" disabled>Compartir reporte PDF por WhatsApp</button>
     <img id="vista" class="oculto" alt="Vista previa del reporte">
   </div>
@@ -76,7 +79,6 @@
     <p class="sub">Normalmente no hace falta: en WhatsApp mantenga presionado el mensaje de CELEC, toque Compartir y elija esta aplicación.</p>
     <textarea id="txt" placeholder="30 de noviembre de 2026&#10;PRESA&#10;N= 83.767 msnm&#10;..."></textarea>
     <button onclick="procesar(document.getElementById('txt').value)">Procesar</button>
-    <button class="sec" onclick="procesar('')">Actualizar con correos</button>
     <button class="sec" onclick="mostrarConfig()">Configuración</button>
   </div>
   <p class="fuente">Fuente: CELEC EP Hidronación (notificaciones automáticas y reportes operativos diarios). Elaboración: SNGR, SGIAR. <a id="hoja" href="#" target="_blank">Hoja de datos</a></p>
@@ -227,16 +229,22 @@ async function llamar(texto){
 }
 
 async function procesar(texto){
-  aviso(texto?'Procesando el reporte de CELEC…':'Actualizando con los correos de CELEC…');
+  aviso(texto?'Procesando el reporte de CELEC…':'Leyendo los correos de CELEC…');
+  const bA=document.getElementById('btnAct');bA.disabled=true;
   try{
     const j=await llamar(texto);
     try{localStorage.setItem('cache',JSON.stringify(j.datos));}catch(e){}
     cargar(j.datos);
     const g=j.guardados||[];
     if(texto&&!g.length){aviso('No se reconoció un reporte de CELEC en el mensaje. Se muestran los últimos datos.','mal');}
-    else aviso((g.length?'Reporte registrado ('+g.map(x=>fdia(x.fecha)).join(', ')+'). ':'')+'Datos al '+j.datos.generado+'. Listo para compartir.','ok');
+    else{
+      const n=j.datos.nivel,u=n[n.length-1],k=j.nuevos||0;
+      const ult=u?' Último nivel recibido: '+fmt(u[1],3)+' msnm ('+fdt(u[0])+' '+new Date(u[0]).toTimeString().slice(0,5)+').':'';
+      const cor=texto?'':(k?(k===1?'Se leyó 1 correo nuevo de CELEC.':'Se leyeron '+k+' correos nuevos de CELEC.'):'Correo de CELEC revisado.');
+      aviso((g.length?'Reporte registrado ('+g.map(x=>fdia(x.fecha)).join(', ')+'). ':'')+cor+ult+' Reporte actualizado, listo para compartir.','ok');}
     document.getElementById('txt').value='';
   }catch(e){ err(e); }
+  finally{ bA.disabled=false; }
 }
 
 function cargar(d){
