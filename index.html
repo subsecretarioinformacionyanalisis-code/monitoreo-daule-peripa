@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1F3864">
+<title>Daule Peripa, monitoreo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADABAMAAACg8nE0AAAAGFBMVEX////Q3Ohij7pfcZAhcbU+U3kfOGTLGB0BdZuiAAACp0lEQVR42u3awW7TQBCA4X+SPoCdShwqDg7hxCkN5MIJqeWOxDvwUBx4A96gFdwbkr5AXZ+RiPfWHhovB9vBKyqxTcdSaSeXdqPanz3jmd0mK5/o9zXAAAMMMMAAAwwwwAADDDDAgCcD7P37T26+AKSMXiedMZK+nOoA9aukzOfdM/r1GVPdEPkzF44X2jnwX8Nx9V07yZvzcHyploNnH8rFJbCatmO/WMGN4h2k7w/pnlHmCXjVEL1JwHdilAFOE5B3QBEChWqS06hLvgcwIIh60dyFHjAEqhBI9FpFW2t/ytiBoAsk2wz8/Bx79P3a9VgZcLc9uJrdlDDqMkc3B1VwQdoTTgNI2+z6KLRV1IO/O+DjSnd34MyBTNFfVTST/uJyh8KPPqKpXA57XngNp/0C8rHfpaPME+gtyZKMjnbph2LfgBhggAEGGPDIPm2RRPG03lkOnuRT5EsLkQEGGGCAAQYYYIABj3vxm1uIDDDAAAMMMOA/2UQGwEXpJNnP+gKqpQNflmTASfOmHOmFKG8+Z73oKwcFna/1ewA2f0k9PEWj43G4+0czyR6YMSndndJ7tzsQdti08XAqWeoouV2uZy82PsvZhdtG6Ucp6SwOGL6IASrHVe5A3gI5XMNVMVbMwYvmyifd9nGuCAzqLSejoNn9UgQ23wBYL4PqONfrpqvm57rIAJlk1dJFbkuM60WubRUFMDrK6phVaoAHmTHJ6rY3AxjG7TaNBIq6FIIUJ5qV3JSwRF70w1xVVNudmpvbtyXeC2gSWqfCn7YPlmjegV+SN/OlP82pVrHHRhXauID1SdtX8Xm+3VWsNh+0M3P3XT1g0J4q2Ci431O7HjS/j6Z6Ew5y4LmW9HkGyAFckx68ilwtHNv/BwYYYIABBhhggAEAvwFPTaPq0VtMpwAAAABJRU5ErkJggg==">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#f4f6f9;color:#222}
+  header{background:#1F3864;color:#fff;padding:12px 16px}
+  header h1{font-size:17px;margin:0}
+  header p{font-size:12px;margin:4px 0 0;opacity:.85}
+  main{max-width:900px;margin:0 auto;padding:12px}
+  .card{background:#fff;border:1px solid #d9d9d9;border-radius:6px;padding:12px;margin-bottom:12px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .kpi{border-left:5px solid #2171b5;padding:6px 10px;background:#fafafa}
+  .kpi.rojo{border-left-color:#cb181d}
+  .kpi b{display:block;font-size:20px}
+  .kpi span{font-size:12px;color:#555}
+  h2{font-size:14px;margin:0 0 4px}
+  .sub{font-size:12px;color:#555;margin:0 0 6px}
+  .graf{position:relative;height:280px}
+  textarea,input{width:100%;box-sizing:border-box;font-size:13px;padding:6px}
+  textarea{height:120px;font-family:monospace}
+  button{background:#1F3864;color:#fff;border:0;border-radius:6px;padding:12px 14px;font-size:15px;margin:6px 6px 0 0;cursor:pointer}
+  button.wa{background:#1a7f37;width:100%;font-size:17px;padding:16px;margin:0}
+  button.wa:disabled{background:#9ca3af}
+  button.sec{background:#6b7280}
+  #msg{font-size:14px;margin:0 0 8px}
+  #msg.ok{color:#1a7f37}#msg.mal{color:#cb181d}
+  .fuente{font-size:11px;color:#666}
+  .oculto{display:none}
+  #vista{width:100%;border:1px solid #ddd;border-radius:4px;margin-top:10px}
+</style>
+</head>
+<body>
+<header><h1>Embalse Daule Peripa y río Daule en La Capilla</h1>
+<p id="estado">Cargando…</p></header>
+<main>
+  <div id="config" class="card oculto">
+    <h2>Configuración inicial (una sola vez)</h2>
+    <p class="sub">Pegue la dirección de la aplicación web de Apps Script y la clave de acceso que muestra la función <b>verToken</b>.</p>
+    <input id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec"><br><br>
+    <input id="cfgTok" placeholder="Clave de acceso"><br>
+    <button onclick="guardarConfig()">Guardar</button>
+  </div>
+
+  <div class="card">
+    <div id="msg"></div>
+    <button class="wa" id="btnWa" onclick="compartir()" disabled>Compartir reporte por WhatsApp</button>
+    <img id="vista" class="oculto" alt="Vista previa del reporte">
+  </div>
+
+  <div class="card"><div class="kpis" id="kpis"></div>
+    <div id="resumen" class="sub" style="margin-top:8px;white-space:pre-line"></div></div>
+
+  <div class="card"><h2>1. Nivel del embalse frente al nivel máximo normal de operación (85 msnm)</h2>
+    <p class="sub">Lecturas automáticas de CELEC EP (13h00 y 21h00). Desde 85 msnm la descarga es obligatoria.</p>
+    <div class="graf"><canvas id="g1"></canvas></div></div>
+  <div class="card"><h2>2. Agua que entra al embalse y descarga diaria al río Daule</h2>
+    <p class="sub">Caudal diario en m³/s. Cuando la línea negra está sobre la barra, el embalse sube.</p>
+    <div class="graf"><canvas id="g2"></canvas></div></div>
+  <div class="card"><h2>3. Nivel del río Daule en La Capilla frente a su nivel crítico (9,5 msnm)</h2>
+    <p class="sub">La Capilla es el punto de control de las descargas. En rojo, los días sobre el nivel crítico.</p>
+    <div class="graf"><canvas id="g3"></canvas></div></div>
+
+  <div class="card">
+    <h2>Ingresar un reporte a mano</h2>
+    <p class="sub">Normalmente no hace falta: en WhatsApp mantenga presionado el mensaje de CELEC, toque Compartir y elija esta aplicación.</p>
+    <textarea id="txt" placeholder="30 de noviembre de 2026&#10;PRESA&#10;N= 83.767 msnm&#10;..."></textarea>
+    <button onclick="procesar(document.getElementById('txt').value)">Procesar</button>
+    <button class="sec" onclick="procesar('')">Actualizar con correos</button>
+    <button class="sec" onclick="mostrarConfig()">Configuración</button>
+  </div>
+  <p class="fuente">Fuente: CELEC EP Hidronación (notificaciones automáticas y reportes operativos diarios). Elaboración: SNGR, SGIAR. <a id="hoja" href="#" target="_blank">Hoja de datos</a></p>
+</main>
+<script>
+const COL={azul:'#08306b',turb:'#2171b5',vert:'#fd8d3c',rojo:'#cb181d',gris:'#555',grid:'#ebebeb'};
+Chart.defaults.font.family='Arial, Helvetica, sans-serif';
+Chart.defaults.font.size=11;
+Chart.defaults.color='#333';
+const fondo={id:'fondo',beforeDraw(c){const x=c.ctx;x.save();x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.restore();}};
+Chart.register(fondo);
+const ejes=(ytitulo)=>({
+  x:{grid:{color:COL.grid},border:{display:true,color:'#333'}},
+  y:{grid:{color:COL.grid},border:{display:true,color:'#333'},title:{display:true,text:ytitulo}}
+});
+const fmt=(v,d)=>Number(v).toLocaleString('es-EC',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fdia=s=>s.slice(8,10)+'/'+s.slice(5,7);
+const fdt=ms=>{const d=new Date(ms);return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2);};
+let D=null, G={};
+
+function dibujar(){
+  const n=D.nivel, d=D.diario;
+  const ultN=n.length?n[n.length-1]:null;
+  const ultD=d.length?d[d.length-1]:null;
+  document.getElementById('estado').textContent='Actualizado: '+D.generado+(ultN?' · Última lectura del embalse: '+fdt(ultN[0])+' '+new Date(ultN[0]).toTimeString().slice(0,5):'');
+  document.getElementById('hoja').href=D.hojaUrl;
+  // KPIs
+  const k=[];
+  if(ultN){const m=D.cotaMax-ultN[1];k.push(['kpi'+(m<0.5?' rojo':''),fmt(ultN[1],3)+' msnm','Nivel del embalse ('+fdt(ultN[0])+')']);k.push(['kpi'+(m<0.5?' rojo':''),fmt(m,2)+' m','Faltan para 85 msnm']);}
+  if(ultD){k.push(['kpi',fmt(ultD.total,0)+' m³/s','Descarga total al río ('+fdia(ultD.fecha)+')']);
+    k.push(['kpi'+(ultD.capNivel>=D.capCritico?' rojo':''),fmt(ultD.capNivel,2)+' msnm','La Capilla ('+fdia(ultD.fecha)+'), crítico 9,5']);}
+  document.getElementById('kpis').innerHTML=k.map(x=>'<div class="'+x[0]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></div>').join('');
+  Object.values(G).forEach(c=>c.destroy());
+  // G1 nivel
+  const xs=n.map(r=>r[0]);
+  const xmin=xs.length?Math.min(...xs):0, xmax=xs.length?Math.max(...xs):1;
+  G.g1=new Chart(document.getElementById('g1'),{type:'line',data:{datasets:[
+    {label:'Nivel del embalse',data:n.map(r=>({x:r[0],y:r[1]})),borderColor:COL.azul,backgroundColor:COL.azul,pointRadius:2.5,borderWidth:2},
+    {label:'Nivel máximo normal de operación (85 msnm)',data:[{x:xmin,y:D.cotaMax},{x:xmax,y:D.cotaMax}],borderColor:COL.rojo,backgroundColor:COL.rojo,borderDash:[7,5],pointRadius:0,borderWidth:2}]},
+    options:{animation:false,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{title:i=>new Date(i[0].parsed.x).toLocaleString('es-EC'),label:i=>fmt(i.parsed.y,3)+' msnm'}}},
+      scales:Object.assign(ejes('Nivel (msnm)'),{x:{type:'linear',min:xmin,max:xmax,grid:{color:COL.grid},border:{display:true,color:'#333'},ticks:{callback:v=>fdt(v),maxTicksLimit:10}},
+        y:{grid:{color:COL.grid},border:{display:true,color:'#333'},title:{display:true,text:'Nivel del embalse (msnm)'},suggestedMax:D.cotaMax+0.2,ticks:{callback:v=>fmt(v,1)}}})}});
+  // G2 caudales
+  const lab=d.map(r=>fdia(r.fecha));
+  G.g2=new Chart(document.getElementById('g2'),{data:{labels:lab,datasets:[
+    {type:'line',label:'Agua que ingresa al embalse',data:d.map(r=>r.ingreso),borderColor:'#000',backgroundColor:'#000',pointRadius:3,borderWidth:2,order:0},
+    {type:'bar',label:'Descarga por turbinas',data:d.map(r=>r.turbinado),backgroundColor:COL.turb,stack:'s',order:1},
+    {type:'bar',label:'Descarga por vertedero (compuertas)',data:d.map(r=>r.vertedero),backgroundColor:COL.vert,stack:'s',order:1}]},
+    options:{animation:false,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:i=>i.dataset.label+': '+fmt(i.parsed.y,0)+' m³/s'}}},
+      scales:{x:{stacked:true,grid:{color:COL.grid},border:{display:true,color:'#333'}},y:{stacked:true,beginAtZero:true,grid:{color:COL.grid},border:{display:true,color:'#333'},title:{display:true,text:'Caudal (m³/s)'},ticks:{callback:v=>fmt(v,0)}}}},
+    plugins:[{id:'tot',afterDatasetsDraw(c){const x=c.ctx;x.save();const fs=Chart.defaults.font.size;x.font='bold '+fs+'px Arial';x.fillStyle='#fff';x.textAlign='center';
+      const m=c.getDatasetMeta(2);m.data.forEach((b,i)=>{const t=d[i].total;if(t)x.fillText(fmt(t,0),b.x,b.y+fs+3);});x.restore();}}]});
+  // G3 La Capilla
+  G.g3=new Chart(document.getElementById('g3'),{type:'line',data:{labels:lab,datasets:[
+    {label:'Nivel del río en La Capilla',data:d.map(r=>r.capNivel===''?null:r.capNivel),borderColor:COL.gris,backgroundColor:COL.gris,borderWidth:2,pointRadius:5,
+      pointBackgroundColor:d.map(r=>r.capNivel>=D.capCritico?COL.rojo:COL.turb),pointBorderColor:'#222'},
+    {label:'Nivel crítico en La Capilla (9,5 msnm)',data:d.map(()=>D.capCritico),borderColor:COL.rojo,backgroundColor:COL.rojo,borderDash:[7,5],pointRadius:0,borderWidth:2}]},
+    options:{animation:false,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:i=>fmt(i.parsed.y,2)+' msnm'}}},
+      scales:{x:{grid:{color:COL.grid},border:{display:true,color:'#333'}},y:{grid:{color:COL.grid},border:{display:true,color:'#333'},title:{display:true,text:'Nivel en La Capilla (msnm)'},suggestedMax:10,ticks:{callback:v=>fmt(v,1)}}}},
+    plugins:[{id:'val',afterDatasetsDraw(c){const x=c.ctx;x.save();const fs=Chart.defaults.font.size;x.font='bold '+fs+'px Arial';x.fillStyle='#222';x.textAlign='center';
+      c.getDatasetMeta(0).data.forEach((p,i)=>{const v=d[i].capNivel;if(v!==''&&v!==null)x.fillText(fmt(v,2),p.x,p.y-fs+1);});x.restore();}}]});
+  document.getElementById('resumen').textContent=resumen();
+}
+
+function resumen(){
+  const n=D.nivel,d=D.diario;if(!n.length)return '';
+  const u=n[n.length-1], ud=d[d.length-1];
+  const h=new Date(u[0]);
+  let s='Embalse Daule Peripa, corte '+fdt(u[0])+' '+h.toTimeString().slice(0,5)+':\n';
+  s+='• Nivel del embalse: '+fmt(u[1],3)+' msnm, a '+fmt(D.cotaMax-u[1],2)+' m de la cota 85.\n';
+  const p=n.filter(r=>r[0]<=u[0]-20*3600e3&&r[0]>=u[0]-28*3600e3);
+  if(p.length){const dv=(u[1]-p[p.length-1][1])*100;s+='• Variación en 24 horas: '+(dv>=0?'+':'')+fmt(dv,1)+' cm.\n';}
+  if(ud){s+='• Reporte del '+fdia(ud.fecha)+': ingreso '+fmt(ud.ingreso,0)+' m³/s; descarga total '+fmt(ud.total,0)+' m³/s (turbinas '+fmt(ud.turbinado,0)+', vertedero '+fmt(ud.vertedero,0)+').\n';
+    s+='• La Capilla: '+fmt(ud.capNivel,2)+' msnm y '+fmt(ud.capQ,0)+' m³/s, '+(ud.capNivel>=D.capCritico?'SOBRE':'bajo')+' el nivel crítico de 9,5 msnm.\n';}
+  s+='Fuente: CELEC EP Hidronación. Elaboración: SNGR, SGIAR.';
+  return s;
+}
+
+function imagen(){
+  const W=1080,pad=36,gh=430;
+  const c=document.createElement('canvas');c.width=W;c.height=330+3*(gh+70)+60;
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  x.fillStyle='#1F3864';x.fillRect(0,0,W,86);
+  x.fillStyle='#fff';x.font='bold 30px Arial';x.fillText('Embalse Daule Peripa y río Daule en La Capilla',pad,52);
+  x.fillStyle='#222';x.font='22px Arial';let y=124;
+  resumen().split('\n').slice(0,-1).forEach(l=>{x.fillText(l,pad,y);y+=34;});
+  y=Math.max(y+10,330);
+  const tit=['1. Nivel del embalse frente al máximo normal de operación (85 msnm)','2. Agua que entra al embalse y descarga diaria al río (m³/s)','3. Nivel del río Daule en La Capilla frente a su nivel crítico (9,5 msnm)'];
+  Chart.defaults.font.size=19;
+  ['g1','g2','g3'].forEach((k,i)=>{x.fillStyle='#1F3864';x.font='bold 22px Arial';x.fillText(tit[i],pad,y+26);
+    const ch=G[k];ch.resize(W-2*pad,gh);ch.update('none');x.drawImage(ch.canvas,pad,y+40,W-2*pad,gh);y+=gh+70;});
+  Chart.defaults.font.size=11;
+  Object.values(G).forEach(ch=>{ch.resize();ch.update('none');});
+  x.fillStyle='#666';x.font='17px Arial';x.fillText('Fuente: CELEC EP Hidronación. Elaboración: SNGR, Subsecretaría de Gestión de la Información y Análisis de Riesgos.',pad,c.height-24);
+  return c;
+}
+
+/* ---------- Conexión con el servidor (Apps Script) ---------- */
+const LS={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+function aviso(t,cl){const m=document.getElementById('msg');m.className=cl||'';m.textContent=t;}
+function err(e){aviso(e.message||String(e),'mal');}
+function mostrarConfig(){document.getElementById('config').classList.remove('oculto');document.getElementById('cfgUrl').value=LS.get('api');document.getElementById('cfgTok').value=LS.get('tok');}
+function guardarConfig(){LS.set('api',document.getElementById('cfgUrl').value.trim());LS.set('tok',document.getElementById('cfgTok').value.trim());
+  document.getElementById('config').classList.add('oculto');procesar('');}
+
+async function llamar(texto){
+  const api=LS.get('api'),tok=LS.get('tok');
+  if(!api||!tok){mostrarConfig();throw new Error('Falta configurar la conexión.');}
+  const r=await fetch(api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:tok,texto:texto||''})});
+  const j=await r.json();
+  if(!j.ok)throw new Error(j.error||'Error del servidor');
+  return j;
+}
+
+async function procesar(texto){
+  aviso(texto?'Procesando el reporte de CELEC…':'Actualizando con los correos de CELEC…');
+  try{
+    const j=await llamar(texto);
+    try{localStorage.setItem('cache',JSON.stringify(j.datos));}catch(e){}
+    cargar(j.datos);
+    const g=j.guardados||[];
+    if(texto&&!g.length){aviso('No se reconoció un reporte de CELEC en el mensaje. Se muestran los últimos datos.','mal');}
+    else aviso((g.length?'Reporte registrado ('+g.map(x=>fdia(x.fecha)).join(', ')+'). ':'')+'Datos al '+j.datos.generado+'. Listo para compartir.','ok');
+    document.getElementById('txt').value='';
+  }catch(e){ err(e); }
+}
+
+function cargar(d){
+  D=d;dibujar();
+  const v=document.getElementById('vista');v.src=imagen().toDataURL('image/png');v.classList.remove('oculto');
+  document.getElementById('btnWa').disabled=false;
+}
+
+function compartir(){
+  const c=imagen(), txt=resumen();
+  c.toBlob(async b=>{
+    const f=new File([b],'Daule_Peripa_'+new Date().toISOString().slice(0,10)+'.png',{type:'image/png'});
+    try{ if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:txt});return;} }catch(e){if(e.name==='AbortError')return;}
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click();
+    aviso('Imagen descargada. Ábrala y envíela por WhatsApp.','ok');
+  },'image/png');
+}
+
+/* ---------- Arranque ---------- */
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+(function(){
+  // Enlace de configuración: ...#api=URL&token=CLAVE
+  const h=new URLSearchParams(location.hash.slice(1));
+  if(h.get('api')&&h.get('token')){LS.set('api',h.get('api'));LS.set('tok',h.get('token'));}
+  // Texto compartido desde WhatsApp (share_target)
+  const q=new URLSearchParams(location.search);
+  const compartido=[q.get('title'),q.get('text'),q.get('url')].filter(Boolean).join('\n');
+  if(q.toString()||location.hash)history.replaceState(null,'',location.pathname);
+  const c=LS.get('cache');if(c){try{cargar(JSON.parse(c));}catch(e){}}
+  procesar(compartido);
+})();
+</script>
+</body>
+</html>
